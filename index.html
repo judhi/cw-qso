@@ -6,8 +6,6 @@
   <title>CW QSO Trainer</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <style>
     :root {
       --bg: #0f172a;
@@ -17,9 +15,7 @@
       --muted: #94a3b8;
       --accent: #38bdf8;
       --start: #16a34a;
-      --start-hover: #15803d;
       --stop: #dc2626;
-      --stop-hover: #b91c1c;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -35,7 +31,6 @@
       padding-bottom: 24px;
     }
 
-    /* Pinned Top Control Bar */
     .top-bar {
       position: sticky;
       top: 0;
@@ -47,7 +42,7 @@
       grid-template-columns: 1fr 1fr;
       gap: 12px;
       border-bottom: 1px solid var(--border);
-      z-index: 100;
+      z-index: 10;
     }
 
     .btn-main {
@@ -59,16 +54,10 @@
       letter-spacing: 0.06em;
       color: #fff;
       cursor: pointer;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
     }
 
-    .btn-main:active:not(:disabled) { transform: scale(0.97); }
     .btn-start { background: var(--start); }
-    .btn-start:hover:not(:disabled) { background: var(--start-hover); }
     .btn-stop { background: var(--stop); }
-    .btn-stop:hover:not(:disabled) { background: var(--stop-hover); }
     .btn-main:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .container {
@@ -87,18 +76,6 @@
       padding: 18px;
     }
 
-    #errorBanner {
-      display: none;
-      background: #7f1d1d;
-      border: 1px solid #ef4444;
-      color: #fecaca;
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 0.85rem;
-      font-family: monospace;
-    }
-
-    /* Status & Key Lamp */
     .status-panel {
       display: flex;
       flex-direction: column;
@@ -123,7 +100,6 @@
       border-radius: 50%;
       background: #334155;
       border: 2px solid #475569;
-      transition: background 0.04s, box-shadow 0.04s;
     }
 
     .lamp.on {
@@ -134,10 +110,10 @@
 
     .word-display {
       font-family: "SF Mono", "Menlo", "Consolas", monospace;
-      font-size: 2.3rem;
+      font-size: 2.2rem;
       font-weight: 700;
       letter-spacing: 0.08em;
-      min-height: 3.4rem;
+      min-height: 3.2rem;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -155,7 +131,7 @@
       font-family: "SF Mono", "Menlo", "Consolas", monospace;
       font-size: 1.05rem;
       letter-spacing: 0.14em;
-      min-height: 1.6rem;
+      min-height: 1.5rem;
       color: var(--accent);
       word-break: break-word;
       line-height: 1.4;
@@ -164,35 +140,15 @@
     .toggle-row {
       display: flex;
       gap: 10px;
-      width: 100%;
       justify-content: center;
       margin-top: 4px;
     }
 
-    /* Mode Selector */
     .mode-group {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .btn-mode {
-      background: #0f172a;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 6px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    .btn-mode.active {
-      background: rgba(56, 189, 248, 0.15);
-      border-color: var(--accent);
-      color: var(--accent);
+      margin-bottom: 6px;
     }
 
     .btn-sec {
@@ -200,19 +156,18 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 14px;
+      padding: 9px 12px;
       font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
-      touch-action: manipulation;
     }
 
     .btn-sec.active {
       border-color: var(--accent);
       color: var(--accent);
+      background: rgba(56, 189, 248, 0.15);
     }
 
-    /* Sliders */
     .control-group {
       display: flex;
       flex-direction: column;
@@ -230,7 +185,6 @@
     .slider-item label span {
       color: var(--text);
       font-weight: 700;
-      font-variant-numeric: tabular-nums;
     }
 
     input[type="range"] {
@@ -240,7 +194,6 @@
       cursor: pointer;
     }
 
-    /* History Log */
     .history-header {
       display: flex;
       justify-content: space-between;
@@ -284,8 +237,6 @@
   </div>
 
   <div class="container">
-    <div id="errorBanner"></div>
-
     <div class="card status-panel">
       <div class="status-row">
         <div id="keyLamp" class="lamp"></div>
@@ -302,9 +253,9 @@
 
     <div class="card control-group">
       <div class="mode-group">
-        <button type="button" class="btn-mode active" data-mode="words">Words</button>
-        <button type="button" class="btn-mode" data-mode="sentences">Sentences</button>
-        <button type="button" class="btn-mode" data-mode="mixed">Mixed</button>
+        <button type="button" id="modeWords" class="btn-sec active">Words</button>
+        <button type="button" id="modeSentences" class="btn-sec">Sentences</button>
+        <button type="button" id="modeMixed" class="btn-sec">Mixed</button>
       </div>
 
       <div class="slider-item">
@@ -313,10 +264,355 @@
       </div>
 
       <div class="slider-item">
-        <label>Repeats per Item <span id="repVal">1×</span></label>
+        <label>Repeats per Item <span id="repVal">1x</span></label>
         <input id="repSlider" type="range" min="1" max="3" step="1" value="1" />
       </div>
 
       <div class="slider-item">
         <label>Sidetone Pitch <span id="pitchVal">700 Hz</span></label>
-        <input id="pitchSlider" type="range" min="400" max="1000
+        <input id="pitchSlider" type="range" min="400" max="1000" step="10" value="700" />
+      </div>
+
+      <div class="slider-item">
+        <label>Gap Between Items <span id="gapVal">1.5 s</span></label>
+        <input id="gapSlider" type="range" min="0.5" max="5.0" step="0.1" value="1.5" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="history-header">
+        <span>Recent Items (<span id="countVal">0</span>)</span>
+        <button type="button" id="btnClearHist" class="btn-sec" style="padding: 4px 10px; font-size: 0.75rem;">Clear</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </div>
+
+    <div class="footer-note" id="poolInfo"></div>
+  </div>
+
+  <script>
+    var WORDS = [
+      "73", "RST", "599", "5NN", "AGN", "QSO", "QRL", "QSL", "R R", "GM",
+      "GE", "GN", "CS", "QRQ", "QRS", "QRO", "HW", "WX", "DX", "DE",
+      "OM", "XYL", "CQ", "K", "KN", "BK", "TU", "TNX", "CUL", "AR",
+      "SK", "RIG", "ANT", "PWR", "QTH", "NAME", "UR", "MY", "HR", "ES",
+      "FB", "QRM", "QRN", "QSB", "QSY", "QRZ", "QRV", "QRP", "QRT", "RPT",
+      "CFM", "OK", "GA", "HPE", "VY", "GL", "PSE", "SRI"
+    ];
+
+    var SENTENCES = [
+      "UR RST 5NN BK",
+      "DE N0CALL LOC AABBCC",
+      "WX RAINY TEMP 27C",
+      "RIG TS590 PWR 100W ANT DIPOLE",
+      "CQ CQ DE A65IV K",
+      "TNX FER CALL OM",
+      "UR RST 579 579 HR",
+      "NAME IS JUDHI HR",
+      "QTH DUBAI LOC LL75",
+      "RIG IC7300 PWR 50W",
+      "ANT 2 EL YAGI UP 10M",
+      "WX SUNNY TEMP 32C",
+      "WX CLOUDY WINDY TEMP 18C",
+      "HPE CU AGN SN",
+      "QSL VIA LOTW QRZ",
+      "SRI QRM PSE RPT",
+      "QSB HR PSE QRS",
+      "FB SIG UR 599",
+      "MY QTH BANDUNG",
+      "RIG G90 PWR 20W ANT EFHW",
+      "TNX FER NICE QSO",
+      "VY 73 ES GL DX",
+      "HW CPY OM BK",
+      "R R CFM UR 5NN",
+      "AGN PSE UR CALL",
+      "QRT NW GUD DX",
+      "CUL 73 DE A65IV SK"
+    ];
+
+    var MORSE = {
+      A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.",
+      H: "....", I: "..", J: ".---", K: "-.-", L: ".-..", M: "--", N: "-.",
+      O: "---", P: ".--.", Q: "--.-", R: ".-.", S: "...", T: "-", U: "..-",
+      V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--..",
+      "0": "-----", "1": ".----", "2": "..---", "3": "...--", "4": "....-",
+      "5": ".....", "6": "-....", "7": "--...", "8": "---..", "9": "----."
+    };
+
+    var btnStart = document.getElementById("btnStart");
+    var btnStop = document.getElementById("btnStop");
+    var btnHideToggle = document.getElementById("btnHideToggle");
+    var btnReveal = document.getElementById("btnReveal");
+    var btnClearHist = document.getElementById("btnClearHist");
+    var modeWords = document.getElementById("modeWords");
+    var modeSentences = document.getElementById("modeSentences");
+    var modeMixed = document.getElementById("modeMixed");
+
+    var keyLamp = document.getElementById("keyLamp");
+    var statusText = document.getElementById("statusText");
+    var repText = document.getElementById("repText");
+    var wordDisplay = document.getElementById("wordDisplay");
+    var morseDisplay = document.getElementById("morseDisplay");
+    var historyList = document.getElementById("historyList");
+    var countVal = document.getElementById("countVal");
+    var poolInfo = document.getElementById("poolInfo");
+
+    var wpmSlider = document.getElementById("wpmSlider");
+    var repSlider = document.getElementById("repSlider");
+    var pitchSlider = document.getElementById("pitchSlider");
+    var gapSlider = document.getElementById("gapSlider");
+
+    var wpmVal = document.getElementById("wpmVal");
+    var repVal = document.getElementById("repVal");
+    var pitchVal = document.getElementById("pitchVal");
+    var gapVal = document.getElementById("gapVal");
+
+    var audioCtx = null;
+    var isRunning = false;
+    var activeTimer = null;
+    var mode = "words";
+    var hideText = true;
+    var revealCurrent = false;
+    var currentWord = "";
+    var currentMorse = "";
+    var lastWord = "";
+    var copyHistory = [];
+
+    function updatePoolInfo() {
+      if (mode === "words") {
+        poolInfo.textContent = "Pool: " + WORDS.length + " abbreviations";
+      } else if (mode === "sentences") {
+        poolInfo.textContent = "Pool: " + SENTENCES.length + " sentences";
+      } else {
+        poolInfo.textContent = "Pool: " + (WORDS.length + SENTENCES.length) + " words & sentences";
+      }
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      modeWords.className = "btn-sec" + (mode === "words" ? " active" : "");
+      modeSentences.className = "btn-sec" + (mode === "sentences" ? " active" : "");
+      modeMixed.className = "btn-sec" + (mode === "mixed" ? " active" : "");
+      updatePoolInfo();
+    }
+
+    function textToMorse(text) {
+      var words = text.toUpperCase().split(" ");
+      var out = [];
+      for (var i = 0; i < words.length; i++) {
+        var chars = words[i].split("");
+        var m = [];
+        for (var j = 0; j < chars.length; j++) {
+          if (MORSE[chars[j]]) {
+            m.push(MORSE[chars[j]]);
+          }
+        }
+        out.push(m.join(" "));
+      }
+      return out.join(" / ");
+    }
+
+    function updateDisplay() {
+      var isLong = currentWord.length > 8;
+      wordDisplay.className = "word-display" + (isLong ? " sentence" : "");
+
+      if (!currentWord) {
+        wordDisplay.textContent = hideText ? "••••" : "—";
+        morseDisplay.textContent = hideText ? "Hidden" : "Ready";
+      } else if (hideText && !revealCurrent) {
+        wordDisplay.textContent = isLong ? "•••• ••••" : "••••";
+        morseDisplay.textContent = "Hidden";
+      } else {
+        wordDisplay.textContent = currentWord;
+        morseDisplay.textContent = currentMorse;
+      }
+
+      historyList.innerHTML = "";
+      var limit = Math.min(copyHistory.length, 24);
+      for (var i = 0; i < limit; i++) {
+        var el = document.createElement("span");
+        el.className = "chip";
+        el.textContent = hideText ? (copyHistory[i].length > 8 ? "••••••" : "•••") : copyHistory[i];
+        historyList.appendChild(el);
+      }
+      countVal.textContent = String(copyHistory.length);
+    }
+
+    function playTone(durationMs, freqHz) {
+      if (!audioCtx || !isRunning) return;
+      var now = audioCtx.currentTime;
+      var dur = durationMs / 1000;
+      var ramp = Math.min(0.005, dur / 4);
+
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freqHz, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.35, now + ramp);
+      gain.gain.setValueAtTime(0.35, Math.max(now + ramp, now + dur - ramp));
+      gain.gain.linearRampToValueAtTime(0.0001, now + dur);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.01);
+    }
+
+    function pickRandomWord() {
+      var pool = mode === "words" ? WORDS : (mode === "sentences" ? SENTENCES : WORDS.concat(SENTENCES));
+      var idx = Math.floor(Math.random() * pool.length);
+      var choice = pool[idx];
+      if (pool.length > 1 && choice === lastWord) {
+        choice = pool[(idx + 1) % pool.length];
+      }
+      lastWord = choice;
+      return choice;
+    }
+
+    function buildEvents(phrase) {
+      var events = [];
+      var wpm = Number(wpmSlider.value);
+      var dit = 1200 / wpm;
+      var words = phrase.toUpperCase().split(" ");
+
+      for (var wi = 0; wi < words.length; wi++) {
+        var chars = words[wi].split("");
+        for (var ci = 0; ci < chars.length; ci++) {
+          var code = MORSE[chars[ci]];
+          if (!code) continue;
+          for (var ei = 0; ei < code.length; ei++) {
+            var dur = code[ei] === "." ? dit : dit * 3;
+            events.push({ on: true, ms: dur });
+            if (ei < code.length - 1) {
+              events.push({ on: false, ms: dit });
+            }
+          }
+          if (ci < chars.length - 1) {
+            events.push({ on: false, ms: dit * 3 });
+          }
+        }
+        if (wi < words.length - 1) {
+          events.push({ on: false, ms: dit * 7 });
+        }
+      }
+      return events;
+    }
+
+    function playNextItem() {
+      if (!isRunning) return;
+      var item = pickRandomWord();
+      currentWord = item;
+      currentMorse = textToMorse(item);
+      revealCurrent = false;
+      copyHistory.unshift(item);
+      updateDisplay();
+
+      var repeats = Number(repSlider.value);
+      var repIndex = 1;
+
+      function playRepeat() {
+        if (!isRunning) return;
+        repText.textContent = repeats > 1 ? "• Rep " + repIndex + "/" + repeats : "";
+        var events = buildEvents(item);
+        var eIdx = 0;
+
+        function step() {
+          if (!isRunning) return;
+          if (eIdx >= events.length) {
+            keyLamp.className = "lamp";
+            if (repIndex < repeats) {
+              repIndex++;
+              activeTimer = setTimeout(playRepeat, 700);
+            } else {
+              repText.textContent = "";
+              activeTimer = setTimeout(playNextItem, Number(gapSlider.value) * 1000);
+            }
+            return;
+          }
+
+          var ev = events[eIdx++];
+          if (ev.on) {
+            keyLamp.className = "lamp on";
+            playTone(ev.ms, Number(pitchSlider.value));
+          } else {
+            keyLamp.className = "lamp";
+          }
+          activeTimer = setTimeout(step, ev.ms);
+        }
+
+        step();
+      }
+
+      playRepeat();
+    }
+
+    btnStart.onclick = function () {
+      try {
+        if (isRunning) return;
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) {
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        isRunning = true;
+        btnStart.disabled = true;
+        btnStop.disabled = false;
+        statusText.textContent = "PLAYING";
+        playNextItem();
+      } catch (err) {
+        statusText.textContent = "ERR: " + err.message;
+      }
+    };
+
+    btnStop.onclick = function () {
+      isRunning = false;
+      if (activeTimer) {
+        clearTimeout(activeTimer);
+        activeTimer = null;
+      }
+      keyLamp.className = "lamp";
+      repText.textContent = "";
+      statusText.textContent = "STOPPED";
+      btnStart.disabled = false;
+      btnStop.disabled = true;
+      if (audioCtx && audioCtx.state === "running") {
+        audioCtx.suspend();
+      }
+    };
+
+    modeWords.onclick = function () { setMode("words"); };
+    modeSentences.onclick = function () { setMode("sentences"); };
+    modeMixed.onclick = function () { setMode("mixed"); };
+
+    btnHideToggle.onclick = function () {
+      hideText = !hideText;
+      revealCurrent = false;
+      btnHideToggle.textContent = hideText ? "Blind Copy: ON" : "Blind Copy: OFF";
+      btnHideToggle.className = "btn-sec" + (hideText ? " active" : "");
+      updateDisplay();
+    };
+
+    btnReveal.onclick = function () {
+      revealCurrent = true;
+      updateDisplay();
+    };
+
+    btnClearHist.onclick = function () {
+      copyHistory = [];
+      updateDisplay();
+    };
+
+    wpmSlider.oninput = function () { wpmVal.textContent = wpmSlider.value + " WPM"; };
+    repSlider.oninput = function () { repVal.textContent = repSlider.value + "x"; };
+    pitchSlider.oninput = function () { pitchVal.textContent = pitchSlider.value + " Hz"; };
+    gapSlider.oninput = function () { gapVal.textContent = Number(gapSlider.value).toFixed(1) + " s"; };
+
+    updatePoolInfo();
+    updateDisplay();
+  </script>
+</body>
+</html>
