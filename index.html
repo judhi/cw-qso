@@ -122,22 +122,31 @@
 
     .word-display {
       font-family: "SF Mono", "Menlo", "Consolas", monospace;
-      font-size: 2.6rem;
+      font-size: 2.3rem;
       font-weight: 700;
-      letter-spacing: 0.12em;
-      min-height: 3.2rem;
+      letter-spacing: 0.08em;
+      min-height: 3.4rem;
       display: flex;
       align-items: center;
       justify-content: center;
       color: var(--text);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .word-display.sentence {
+      font-size: 1.35rem;
+      letter-spacing: 0.05em;
     }
 
     .morse-display {
       font-family: "SF Mono", "Menlo", "Consolas", monospace;
-      font-size: 1.15rem;
-      letter-spacing: 0.18em;
+      font-size: 1.05rem;
+      letter-spacing: 0.14em;
       min-height: 1.6rem;
       color: var(--accent);
+      word-break: break-word;
+      line-height: 1.4;
     }
 
     .toggle-row {
@@ -146,6 +155,32 @@
       width: 100%;
       justify-content: center;
       margin-top: 4px;
+    }
+
+    /* Mode Selector */
+    .mode-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .btn-mode {
+      background: #0f172a;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-mode.active {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent);
+      color: var(--accent);
     }
 
     .btn-sec {
@@ -207,13 +242,13 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      max-height: 130px;
+      max-height: 150px;
       overflow-y: auto;
     }
 
     .chip {
       font-family: "SF Mono", "Menlo", "Consolas", monospace;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       background: #0f172a;
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -251,13 +286,19 @@
     </div>
 
     <div class="card control-group">
+      <div class="mode-group">
+        <button class="btn-mode active" data-mode="words">Words</button>
+        <button class="btn-mode" data-mode="sentences">Sentences</button>
+        <button class="btn-mode" data-mode="mixed">Mixed</button>
+      </div>
+
       <div class="slider-item">
         <label>Speed (PARIS) <span id="wpmVal">18 WPM</span></label>
         <input id="wpmSlider" type="range" min="10" max="30" step="1" value="18" />
       </div>
 
       <div class="slider-item">
-        <label>Repeats per Word <span id="repVal">1×</span></label>
+        <label>Repeats per Item <span id="repVal">1×</span></label>
         <input id="repSlider" type="range" min="1" max="3" step="1" value="1" />
       </div>
 
@@ -267,14 +308,14 @@
       </div>
 
       <div class="slider-item">
-        <label>Word Gap <span id="gapVal">1.5 s</span></label>
+        <label>Gap Between Items <span id="gapVal">1.5 s</span></label>
         <input id="gapSlider" type="range" min="0.5" max="5.0" step="0.1" value="1.5" />
       </div>
     </div>
 
     <div class="card">
       <div class="history-header">
-        <span>Recent Words (<span id="countVal">0</span>)</span>
+        <span>Recent Items (<span id="countVal">0</span>)</span>
         <button id="btnClearHist" class="btn-sec" style="padding: 4px 10px; font-size: 0.75rem;">Clear</button>
       </div>
       <div id="historyList" class="history-list"></div>
@@ -285,255 +326,4 @@
 
   <script>
     const WORDS = [
-      "73", "RST", "599", "5NN", "AGN", "QSO", "QRL", "QSL", "R R", "GM",
-      "GE", "GN", "CS", "QRQ", "QRS", "QRO", "HW", "WX", "DX", "DE",
-      "OM", "XYL", "CQ", "K", "KN", "BK", "TU", "TNX", "CUL", "AR",
-      "SK", "RIG", "ANT", "PWR", "QTH", "NAME", "UR", "MY", "HR", "ES",
-      "FB", "QRM", "QRN", "QSB", "QSY", "QRZ", "QRV", "QRP", "QRT", "RPT",
-      "CFM", "OK", "GA", "HPE", "VY", "GL", "PSE", "SRI"
-    ];
-
-    const MORSE = {
-      A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.",
-      H: "....", I: "..", J: ".---", K: "-.-", L: ".-..", M: "--", N: "-.",
-      O: "---", P: ".--.", Q: "--.-", R: ".-.", S: "...", T: "-", U: "..-",
-      V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--..",
-      "0": "-----", "1": ".----", "2": "..---", "3": "...--", "4": "....-",
-      "5": ".....", "6": "-....", "7": "--...", "8": "---..", "9": "----."
-    };
-
-    const btnStart = document.getElementById("btnStart");
-    const btnStop = document.getElementById("btnStop");
-    const btnHideToggle = document.getElementById("btnHideToggle");
-    const btnReveal = document.getElementById("btnReveal");
-    const btnClearHist = document.getElementById("btnClearHist");
-    const keyLamp = document.getElementById("keyLamp");
-    const statusText = document.getElementById("statusText");
-    const repText = document.getElementById("repText");
-    const wordDisplay = document.getElementById("wordDisplay");
-    const morseDisplay = document.getElementById("morseDisplay");
-    const historyList = document.getElementById("historyList");
-    const countVal = document.getElementById("countVal");
-    const poolInfo = document.getElementById("poolInfo");
-
-    const wpmSlider = document.getElementById("wpmSlider");
-    const repSlider = document.getElementById("repSlider");
-    const pitchSlider = document.getElementById("pitchSlider");
-    const gapSlider = document.getElementById("gapSlider");
-
-    const wpmVal = document.getElementById("wpmVal");
-    const repVal = document.getElementById("repVal");
-    const pitchVal = document.getElementById("pitchVal");
-    const gapVal = document.getElementById("gapVal");
-
-    poolInfo.textContent = `Vocabulary: ${WORDS.length} common CW QSO abbreviations & Q-codes`;
-
-    let audioCtx = null;
-    let isRunning = false;
-    let runToken = 0;
-    let hideText = true;
-    let revealCurrent = false;
-    let currentWord = "";
-    let currentMorse = "";
-    let lastWord = "";
-    let history = [];
-    let timers = [];
-
-    function textToMorse(text) {
-      return text
-        .toUpperCase()
-        .split(" ")
-        .map(w => w.split("").map(c => MORSE[c] || "").filter(Boolean).join(" "))
-        .join(" / ");
-    }
-
-    function updateDisplay() {
-      if (!currentWord) {
-        wordDisplay.textContent = hideText ? "••••" : "—";
-        morseDisplay.textContent = hideText ? "Hidden" : "Ready";
-      } else if (hideText && !revealCurrent) {
-        wordDisplay.textContent = "••••";
-        morseDisplay.textContent = "Hidden";
-      } else {
-        wordDisplay.textContent = currentWord;
-        morseDisplay.textContent = currentMorse;
-      }
-
-      historyList.innerHTML = "";
-      history.slice(0, 24).forEach(item => {
-        const el = document.createElement("span");
-        el.className = "chip";
-        el.textContent = hideText ? "•••" : item;
-        historyList.appendChild(el);
-      });
-      countVal.textContent = String(history.length);
-    }
-
-    function sleep(ms, token) {
-      return new Promise(resolve => {
-        const id = setTimeout(() => resolve(token === runToken && isRunning), ms);
-        timers.push(id);
-      });
-    }
-
-    function clearAllTimers() {
-      timers.forEach(clearTimeout);
-      timers = [];
-    }
-
-    function playTone(durationMs, freqHz) {
-      if (!audioCtx || !isRunning) return;
-      const now = audioCtx.currentTime;
-      const dur = durationMs / 1000;
-      const ramp = Math.min(0.005, dur / 4);
-
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freqHz, now);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.35, now + ramp);
-      gain.gain.setValueAtTime(0.35, Math.max(now + ramp, now + dur - ramp));
-      gain.gain.linearRampToValueAtTime(0.0001, now + dur);
-
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-
-      osc.start(now);
-      osc.stop(now + dur + 0.01);
-    }
-
-    async function playWord(word, token) {
-      const words = word.toUpperCase().split(" ");
-      for (let wi = 0; wi < words.length; wi++) {
-        const chars = words[wi].split("");
-        for (let ci = 0; ci < chars.length; ci++) {
-          const code = MORSE[chars[ci]];
-          if (!code) continue;
-          for (let ei = 0; ei < code.length; ei++) {
-            if (token !== runToken || !isRunning) return false;
-            const wpm = Number(wpmSlider.value);
-            const dit = 1200 / wpm;
-            const pitch = Number(pitchSlider.value);
-            const dur = code[ei] === "." ? dit : dit * 3;
-
-            keyLamp.classList.add("on");
-            playTone(dur, pitch);
-            const ok = await sleep(dur, token);
-            keyLamp.classList.remove("on");
-            if (!ok) return false;
-
-            if (ei < code.length - 1) {
-              if (!(await sleep(dit, token))) return false;
-            }
-          }
-          if (ci < chars.length - 1) {
-            const dit = 1200 / Number(wpmSlider.value);
-            if (!(await sleep(dit * 3, token))) return false;
-          }
-        }
-        if (wi < words.length - 1) {
-          const dit = 1200 / Number(wpmSlider.value);
-          if (!(await sleep(dit * 7, token))) return false;
-        }
-      }
-      return true;
-    }
-
-    function pickRandomWord() {
-      let choice = WORDS[Math.floor(Math.random() * WORDS.length)];
-      if (WORDS.length > 1 && choice === lastWord) {
-        choice = WORDS[(WORDS.indexOf(choice) + 1) % WORDS.length];
-      }
-      lastWord = choice;
-      return choice;
-    }
-
-    async function runLoop(token) {
-      while (isRunning && token === runToken) {
-        const word = pickRandomWord();
-        currentWord = word;
-        currentMorse = textToMorse(word);
-        revealCurrent = false;
-        history.unshift(word);
-        updateDisplay();
-
-        const repeats = Number(repSlider.value);
-        for (let r = 1; r <= repeats; r++) {
-          if (!isRunning || token !== runToken) return;
-          repText.textContent = repeats > 1 ? `• Rep ${r}/${repeats}` : "";
-          const ok = await playWord(word, token);
-          if (!ok) return;
-          if (r < repeats) {
-            if (!(await sleep(700, token))) return;
-          }
-        }
-
-        repText.textContent = "";
-        const gapMs = Number(gapSlider.value) * 1000;
-        if (!(await sleep(gapMs, token))) return;
-      }
-    }
-
-    function start() {
-      if (isRunning) return;
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new Ctx();
-      }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
-      isRunning = true;
-      runToken++;
-      btnStart.disabled = true;
-      btnStop.disabled = false;
-      statusText.textContent = "PLAYING";
-      runLoop(runToken);
-    }
-
-    function stop() {
-      isRunning = false;
-      runToken++;
-      clearAllTimers();
-      keyLamp.classList.remove("on");
-      repText.textContent = "";
-      statusText.textContent = "STOPPED";
-      btnStart.disabled = false;
-      btnStop.disabled = true;
-      if (audioCtx && audioCtx.state === "running") {
-        audioCtx.suspend();
-      }
-    }
-
-    btnStart.addEventListener("click", start);
-    btnStop.addEventListener("click", stop);
-
-    btnHideToggle.addEventListener("click", () => {
-      hideText = !hideText;
-      revealCurrent = false;
-      btnHideToggle.textContent = hideText ? "Blind Copy: ON" : "Blind Copy: OFF";
-      btnHideToggle.classList.toggle("active", hideText);
-      updateDisplay();
-    });
-
-    btnReveal.addEventListener("click", () => {
-      revealCurrent = true;
-      updateDisplay();
-    });
-
-    btnClearHist.addEventListener("click", () => {
-      history = [];
-      updateDisplay();
-    });
-
-    wpmSlider.addEventListener("input", () => { wpmVal.textContent = `${wpmSlider.value} WPM`; });
-    repSlider.addEventListener("input", () => { repVal.textContent = `${repSlider.value}×`; });
-    pitchSlider.addEventListener("input", () => { pitchVal.textContent = `${pitchSlider.value} Hz`; });
-    gapSlider.addEventListener("input", () => { gapVal.textContent = `${Number(gapSlider.value).toFixed(1)} s`; });
-
-    updateDisplay();
-  </script>
-</body>
-</html>
+      "73", "RST", "599", "5NN", "AGN", "QSO", "QRL", "Q
