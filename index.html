@@ -41,14 +41,13 @@
       top: 0;
       width: 100%;
       max-width: 520px;
-      background: rgba(15, 23, 42, 0.96);
-      backdrop-filter: blur(8px);
+      background: #0f172a;
       padding: 12px 16px;
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
       border-bottom: 1px solid var(--border);
-      z-index: 10;
+      z-index: 100;
     }
 
     .btn-main {
@@ -60,10 +59,12 @@
       letter-spacing: 0.06em;
       color: #fff;
       cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
       transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
     }
 
-    .btn-main:active { transform: scale(0.97); }
+    .btn-main:active:not(:disabled) { transform: scale(0.97); }
     .btn-start { background: var(--start); }
     .btn-start:hover:not(:disabled) { background: var(--start-hover); }
     .btn-stop { background: var(--stop); }
@@ -84,6 +85,17 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 18px;
+    }
+
+    #errorBanner {
+      display: none;
+      background: #7f1d1d;
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-family: monospace;
     }
 
     /* Status & Key Lamp */
@@ -174,7 +186,7 @@
       font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s ease;
+      touch-action: manipulation;
     }
 
     .btn-mode.active {
@@ -192,6 +204,7 @@
       font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     .btn-sec.active {
@@ -266,11 +279,13 @@
 <body>
 
   <div class="top-bar">
-    <button id="btnStart" class="btn-main btn-start">START</button>
-    <button id="btnStop" class="btn-main btn-stop" disabled>STOP</button>
+    <button type="button" id="btnStart" class="btn-main btn-start">START</button>
+    <button type="button" id="btnStop" class="btn-main btn-stop" disabled>STOP</button>
   </div>
 
   <div class="container">
+    <div id="errorBanner"></div>
+
     <div class="card status-panel">
       <div class="status-row">
         <div id="keyLamp" class="lamp"></div>
@@ -280,16 +295,16 @@
       <div id="wordDisplay" class="word-display">••••</div>
       <div id="morseDisplay" class="morse-display">Hidden</div>
       <div class="toggle-row">
-        <button id="btnHideToggle" class="btn-sec active">Blind Copy: ON</button>
-        <button id="btnReveal" class="btn-sec">Reveal Current</button>
+        <button type="button" id="btnHideToggle" class="btn-sec active">Blind Copy: ON</button>
+        <button type="button" id="btnReveal" class="btn-sec">Reveal Current</button>
       </div>
     </div>
 
     <div class="card control-group">
       <div class="mode-group">
-        <button class="btn-mode active" data-mode="words">Words</button>
-        <button class="btn-mode" data-mode="sentences">Sentences</button>
-        <button class="btn-mode" data-mode="mixed">Mixed</button>
+        <button type="button" class="btn-mode active" data-mode="words">Words</button>
+        <button type="button" class="btn-mode" data-mode="sentences">Sentences</button>
+        <button type="button" class="btn-mode" data-mode="mixed">Mixed</button>
       </div>
 
       <div class="slider-item">
@@ -304,26 +319,4 @@
 
       <div class="slider-item">
         <label>Sidetone Pitch <span id="pitchVal">700 Hz</span></label>
-        <input id="pitchSlider" type="range" min="400" max="1000" step="10" value="700" />
-      </div>
-
-      <div class="slider-item">
-        <label>Gap Between Items <span id="gapVal">1.5 s</span></label>
-        <input id="gapSlider" type="range" min="0.5" max="5.0" step="0.1" value="1.5" />
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="history-header">
-        <span>Recent Items (<span id="countVal">0</span>)</span>
-        <button id="btnClearHist" class="btn-sec" style="padding: 4px 10px; font-size: 0.75rem;">Clear</button>
-      </div>
-      <div id="historyList" class="history-list"></div>
-    </div>
-
-    <div class="footer-note" id="poolInfo"></div>
-  </div>
-
-  <script>
-    const WORDS = [
-      "73", "RST", "599", "5NN", "AGN", "QSO", "QRL", "Q
+        <input id="pitchSlider" type="range" min="400" max="1000
