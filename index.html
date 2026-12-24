@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>CW QSO Trainer</title>
+  <title>CW-QSO 1.0</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <style>
@@ -139,7 +139,8 @@
 
     .toggle-row {
       display: flex;
-      gap: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
       justify-content: center;
       margin-top: 4px;
     }
@@ -166,6 +167,56 @@
       border-color: var(--accent);
       color: var(--accent);
       background: rgba(56, 189, 248, 0.15);
+    }
+
+    .btn-save {
+      background: var(--start);
+      border-color: var(--start);
+      color: #fff;
+    }
+
+    /* Built-in Editor */
+    .editor-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .editor-panel.open {
+      display: flex;
+    }
+
+    .editor-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    textarea {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: "SF Mono", "Menlo", "Consolas", monospace;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+
+    .editor-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .editor-msg {
+      font-size: 0.8rem;
+      color: #4ade80;
     }
 
     .control-group {
@@ -248,6 +299,24 @@
       <div class="toggle-row">
         <button type="button" id="btnHideToggle" class="btn-sec active">Blind Copy: ON</button>
         <button type="button" id="btnReveal" class="btn-sec">Reveal Current</button>
+        <button type="button" id="btnEdit" class="btn-sec">Edit</button>
+      </div>
+    </div>
+
+    <div id="editorPanel" class="card editor-panel">
+      <div>
+        <label class="editor-label" for="wordsInput">Words (one per line)</label>
+        <textarea id="wordsInput" rows="6"></textarea>
+      </div>
+      <div>
+        <label class="editor-label" for="sentencesInput">Sentences (one per line)</label>
+        <textarea id="sentencesInput" rows="6"></textarea>
+      </div>
+      <div class="editor-actions">
+        <button type="button" id="btnSaveLists" class="btn-sec btn-save">Save &amp; Apply</button>
+        <button type="button" id="btnResetLists" class="btn-sec">Reset Defaults</button>
+        <button type="button" id="btnCloseEditor" class="btn-sec">Close</button>
+        <span id="editorMsg" class="editor-msg"></span>
       </div>
     </div>
 
@@ -291,7 +360,7 @@
   </div>
 
   <script>
-    var WORDS = [
+    var DEFAULT_WORDS = [
       "73", "RST", "599", "5NN", "AGN", "QSO", "QRL", "QSL", "R R", "GM",
       "GE", "GN", "CS", "QRQ", "QRS", "QRO", "HW", "WX", "DX", "DE",
       "OM", "XYL", "CQ", "K", "KN", "BK", "TU", "TNX", "CUL", "AR",
@@ -300,7 +369,7 @@
       "CFM", "OK", "GA", "HPE", "VY", "GL", "PSE", "SRI"
     ];
 
-    var SENTENCES = [
+    var DEFAULT_SENTENCES = [
       "UR RST 5NN BK",
       "DE N0CALL LOC AABBCC",
       "WX RAINY TEMP 27C",
@@ -339,14 +408,41 @@
       "5": ".....", "6": "-....", "7": "--...", "8": "---..", "9": "----."
     };
 
+    var STORAGE_WORDS_KEY = "cw_trainer_words_v1";
+    var STORAGE_SENTENCES_KEY = "cw_trainer_sentences_v1";
+
+    function loadList(key, fallback) {
+      try {
+        var raw = localStorage.getItem(key);
+        if (!raw) return fallback.slice();
+        var parsed = JSON.parse(raw);
+        if (Object.prototype.toString.call(parsed) === "[object Array]" && parsed.length > 0) {
+          return parsed;
+        }
+      } catch (e) {}
+      return fallback.slice();
+    }
+
+    var WORDS = loadList(STORAGE_WORDS_KEY, DEFAULT_WORDS);
+    var SENTENCES = loadList(STORAGE_SENTENCES_KEY, DEFAULT_SENTENCES);
+
     var btnStart = document.getElementById("btnStart");
     var btnStop = document.getElementById("btnStop");
     var btnHideToggle = document.getElementById("btnHideToggle");
     var btnReveal = document.getElementById("btnReveal");
+    var btnEdit = document.getElementById("btnEdit");
     var btnClearHist = document.getElementById("btnClearHist");
     var modeWords = document.getElementById("modeWords");
     var modeSentences = document.getElementById("modeSentences");
     var modeMixed = document.getElementById("modeMixed");
+
+    var editorPanel = document.getElementById("editorPanel");
+    var wordsInput = document.getElementById("wordsInput");
+    var sentencesInput = document.getElementById("sentencesInput");
+    var btnSaveLists = document.getElementById("btnSaveLists");
+    var btnResetLists = document.getElementById("btnResetLists");
+    var btnCloseEditor = document.getElementById("btnCloseEditor");
+    var editorMsg = document.getElementById("editorMsg");
 
     var keyLamp = document.getElementById("keyLamp");
     var statusText = document.getElementById("statusText");
@@ -378,13 +474,31 @@
     var lastWord = "";
     var copyHistory = [];
 
+    function parseLines(text) {
+      var rawLines = text.split(/\r?\n/);
+      var result = [];
+      for (var i = 0; i < rawLines.length; i++) {
+        var cleaned = rawLines[i].replace(/^\s+|\s+$/g, "").replace(/\s+/g, " ").toUpperCase();
+        if (cleaned.length > 0) {
+          result.push(cleaned);
+        }
+      }
+      return result;
+    }
+
+    function syncEditorFields() {
+      wordsInput.value = WORDS.join("\n");
+      sentencesInput.value = SENTENCES.join("\n");
+    }
+
     function updatePoolInfo() {
+      var suffix = " • CW-QSO 1.0 by Judhi A65IV";
       if (mode === "words") {
-        poolInfo.textContent = "Pool: " + WORDS.length + " abbreviations";
+        poolInfo.textContent = "Pool: " + WORDS.length + " abbreviations" + suffix;
       } else if (mode === "sentences") {
-        poolInfo.textContent = "Pool: " + SENTENCES.length + " sentences";
+        poolInfo.textContent = "Pool: " + SENTENCES.length + " sentences" + suffix;
       } else {
-        poolInfo.textContent = "Pool: " + (WORDS.length + SENTENCES.length) + " words & sentences";
+        poolInfo.textContent = "Pool: " + (WORDS.length + SENTENCES.length) + " words & sentences" + suffix;
       }
     }
 
@@ -462,6 +576,9 @@
 
     function pickRandomWord() {
       var pool = mode === "words" ? WORDS : (mode === "sentences" ? SENTENCES : WORDS.concat(SENTENCES));
+      if (!pool || pool.length === 0) {
+        pool = DEFAULT_WORDS;
+      }
       var idx = Math.floor(Math.random() * pool.length);
       var choice = pool[idx];
       if (pool.length > 1 && choice === lastWord) {
@@ -601,6 +718,57 @@
       updateDisplay();
     };
 
+    btnEdit.onclick = function () {
+      var isOpen = editorPanel.className.indexOf("open") !== -1;
+      if (isOpen) {
+        editorPanel.className = "card editor-panel";
+        btnEdit.className = "btn-sec";
+      } else {
+        syncEditorFields();
+        editorMsg.textContent = "";
+        editorPanel.className = "card editor-panel open";
+        btnEdit.className = "btn-sec active";
+      }
+    };
+
+    btnCloseEditor.onclick = function () {
+      editorPanel.className = "card editor-panel";
+      btnEdit.className = "btn-sec";
+    };
+
+    btnSaveLists.onclick = function () {
+      var newWords = parseLines(wordsInput.value);
+      var newSentences = parseLines(sentencesInput.value);
+      if (newWords.length === 0 && newSentences.length === 0) {
+        editorMsg.style.color = "#f87171";
+        editorMsg.textContent = "Add at least one word or sentence.";
+        return;
+      }
+      WORDS = newWords.length > 0 ? newWords : DEFAULT_WORDS.slice();
+      SENTENCES = newSentences.length > 0 ? newSentences : DEFAULT_SENTENCES.slice();
+      try {
+        localStorage.setItem(STORAGE_WORDS_KEY, JSON.stringify(WORDS));
+        localStorage.setItem(STORAGE_SENTENCES_KEY, JSON.stringify(SENTENCES));
+      } catch (e) {}
+      syncEditorFields();
+      updatePoolInfo();
+      editorMsg.style.color = "#4ade80";
+      editorMsg.textContent = "Saved (" + WORDS.length + " words, " + SENTENCES.length + " sentences)";
+    };
+
+    btnResetLists.onclick = function () {
+      WORDS = DEFAULT_WORDS.slice();
+      SENTENCES = DEFAULT_SENTENCES.slice();
+      try {
+        localStorage.removeItem(STORAGE_WORDS_KEY);
+        localStorage.removeItem(STORAGE_SENTENCES_KEY);
+      } catch (e) {}
+      syncEditorFields();
+      updatePoolInfo();
+      editorMsg.style.color = "#38bdf8";
+      editorMsg.textContent = "Defaults restored.";
+    };
+
     btnClearHist.onclick = function () {
       copyHistory = [];
       updateDisplay();
@@ -611,6 +779,7 @@
     pitchSlider.oninput = function () { pitchVal.textContent = pitchSlider.value + " Hz"; };
     gapSlider.oninput = function () { gapVal.textContent = Number(gapSlider.value).toFixed(1) + " s"; };
 
+    syncEditorFields();
     updatePoolInfo();
     updateDisplay();
   </script>
